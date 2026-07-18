@@ -37,18 +37,15 @@ test("allocates across gift-point batches from earliest expiry", () => {
     { amount: 80, expiresOn: "2026-07-30" },
     { amount: 220, expiresOn: "2026-08-31" },
   ]);
-  assert.deepEqual(next.personalRecords, [{
-    transferId: "transfer-1",
-    teamId: "team-ducks",
-    amount: -300,
-    occurredAt: "2026-07-18T10:00:00+08:00",
-  }]);
-  assert.deepEqual(next.teamRecords, [{
-    transferId: "transfer-1",
-    teamId: "team-ducks",
-    amount: 300,
-    occurredAt: "2026-07-18T10:00:00+08:00",
-  }]);
+  assert.equal(next.personalRecords[0].label, "转入团队");
+  assert.equal(next.personalRecords[0].teamId, "team-ducks");
+  assert.deepEqual(next.personalRecords[0].allocatedBatches, [
+    { amount: 80, expiresOn: "2026-07-30" },
+    { amount: 220, expiresOn: "2026-08-31" },
+  ]);
+  assert.equal(next.teamRecords[0].label, "个人转入");
+  assert.equal(next.teamRecords[0].sourceUserId, "user-current");
+  assert.deepEqual(next.teams[0].records, [next.teamRecords[0]]);
   assert.equal(next.personalRecords[0].amount + next.teamRecords[0].amount, 0);
 });
 
@@ -96,4 +93,16 @@ test("does not apply the same transfer twice", () => {
     occurredAt: "2026-07-18T10:00:01+08:00",
   }), /请勿重复提交/);
   assert.deepEqual(once, beforeDuplicate);
+});
+
+test("writes matching personal and team records while preserving expiry", () => {
+  const next = applyTransfer(fixtureState(), {
+    transferId: "transfer-records",
+    teamId: "team-ducks",
+    amount: 300,
+    occurredAt: "2026-07-18T10:00:00+08:00",
+  });
+  assert.equal(next.personalRecords.at(-1).amount, -300);
+  assert.equal(next.teams[0].records.at(-1).amount, 300);
+  assert.deepEqual(next.teams[0].giftBatches.map((batch) => batch.expiresOn), ["2026-07-30", "2026-08-31"]);
 });

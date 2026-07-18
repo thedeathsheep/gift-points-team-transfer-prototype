@@ -1,5 +1,8 @@
 export function availableGiftPoints(state) {
-  return state.personalBatches.reduce((total, batch) => total + batch.remaining, 0);
+  return state.personalBatches.reduce((total, batch) => {
+    if (state.asOfDate && batch.expiresOn < state.asOfDate) return total;
+    return total + batch.remaining;
+  }, 0);
 }
 
 export function eligibleTeams(state) {
@@ -35,6 +38,7 @@ export function applyTransfer(state, { transferId, teamId, amount, occurredAt })
     teams: state.teams.map((team) => ({
       ...team,
       giftBatches: (team.giftBatches ?? []).map((batch) => ({ ...batch })),
+      records: [...(team.records ?? [])],
     })),
     transfers: [...(state.transfers ?? [])],
     personalRecords: [...(state.personalRecords ?? [])],
@@ -43,14 +47,17 @@ export function applyTransfer(state, { transferId, teamId, amount, occurredAt })
   const team = next.teams.find((candidate) => candidate.id === teamId);
   let remaining = amount;
   let allocationIndex = 0;
+  const allocatedBatches = [];
 
   [...next.personalBatches]
     .sort((left, right) => left.expiresOn.localeCompare(right.expiresOn))
     .forEach((batch) => {
+      if (state.asOfDate && batch.expiresOn < state.asOfDate) return;
       if (remaining === 0) return;
       const allocated = Math.min(batch.remaining, remaining);
       const nextBatch = next.personalBatches.find((candidate) => candidate.id === batch.id);
       nextBatch.remaining -= allocated;
+      allocatedBatches.push({ amount: allocated, expiresOn: batch.expiresOn });
       team.giftBatches.push({
         id: `${transferId}-${allocationIndex++}`,
         amount: allocated,
@@ -60,7 +67,27 @@ export function applyTransfer(state, { transferId, teamId, amount, occurredAt })
     });
 
   next.transfers.push({ transferId, teamId, amount, occurredAt });
-  next.personalRecords.push({ transferId, teamId, amount: -amount, occurredAt });
-  next.teamRecords.push({ transferId, teamId, amount, occurredAt });
+  const personalRecord = {
+    transferId,
+    label: "转入团队",
+    teamId,
+    teamName: team.name,
+    amount: -amount,
+    occurredAt,
+    allocatedBatches,
+  };
+  const teamRecord = {
+    transferId,
+    label: "个人转入",
+    sourceUserId: state.currentUserId,
+    sourceAccount: state.currentUserAccount ?? state.currentUserId,
+    teamId,
+    amount,
+    occurredAt,
+    allocatedBatches,
+  };
+  next.personalRecords.push(personalRecord);
+  next.teamRecords.push(teamRecord);
+  team.records.push(teamRecord);
   return next;
 }
