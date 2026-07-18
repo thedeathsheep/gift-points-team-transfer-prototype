@@ -2,6 +2,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
 export default defineConfig({
+  base: "/gift-points-team-transfer-prototype/",
   optimizeDeps: {
     include: ["react", "react-dom/client"],
   },
