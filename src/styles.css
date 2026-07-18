@@ -34,17 +34,19 @@ button:disabled { cursor: not-allowed; }
 
 .sidebar { width: 184px; flex: 0 0 184px; padding-top: 10px; }
 .sidebar-title { display: flex; gap: 9px; align-items: center; margin: 8px 0 16px 12px; color: #e5e9f5; font-size: 14px; }
-.sidebar-mark { width: 12px; height: 12px; border: 1px solid #7b8bb1; transform: rotate(45deg); }
+.sidebar-mark { flex: 0 0 auto; color: #7b8bb1; }
 .sidebar nav { display: grid; gap: 3px; }
-.nav-item { display: flex; align-items: center; width: 100%; padding: 10px 13px; border: 0; border-radius: 6px; color: #b8c2da; background: transparent; text-align: left; font-size: 14px; }
+.nav-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 13px; border: 0; border-radius: 6px; color: #b8c2da; background: transparent; text-align: left; font-size: 14px; }
 .nav-item:hover, .nav-item.selected { color: #fff; background: #27255e; }
+.nav-icon { flex: 0 0 auto; color: #88a0ca; }
+.nav-item.selected .nav-icon { color: #a78aff; }
 
 .content { width: min(624px, 100%); padding-top: 28px; }
 .membership-summary, .points-panel { border: 1px solid #1b2942; background: #10182a; box-shadow: 0 20px 50px rgba(0, 0, 0, .18); }
 .membership-summary { padding: 24px 8px 22px; border-radius: 22px; }
 .summary-title { display: flex; align-items: center; gap: 9px; padding: 0 8px 16px; }
 .summary-title h1 { margin: 0; font-size: 14px; font-weight: 650; }
-.summary-icon { display: block; width: 19px; height: 19px; border-radius: 6px; background: #8f83ff; }
+.summary-icon { display: grid; width: 19px; height: 19px; place-items: center; border-radius: 6px; color: #fff; background: #8f83ff; }
 .capacity-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
 .capacity-grid > div { display: grid; gap: 8px; min-height: 94px; padding: 15px 12px; border: 1px solid #24344f; border-radius: 12px; }
 .capacity-grid span, .formula-item span, .details-list span, .confirm-summary span { color: #9aa6be; font-size: 12px; }

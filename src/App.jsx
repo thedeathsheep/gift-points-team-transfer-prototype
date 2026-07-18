@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { CreditCard, Gem, List, ReceiptText, Settings, Star, UserRound } from "lucide-react";
 import {
   applyTransfer,
   availableGiftPoints,
@@ -8,12 +9,12 @@ import {
 import { loadDemoState, resetDemo as resetStoredDemo, saveDemoState } from "./demo-state.js";
 
 const navItems = [
-  "个人信息",
-  "会员信息",
-  "账单管理",
-  "开票信息",
-  "积分明细",
-  "偏好设置",
+  { label: "个人信息", icon: UserRound },
+  { label: "会员信息", icon: Star },
+  { label: "账单管理", icon: CreditCard },
+  { label: "开票信息", icon: ReceiptText },
+  { label: "积分明细", icon: List },
+  { label: "偏好设置", icon: Settings },
 ];
 
 function formatPoints(value) {
@@ -154,17 +155,20 @@ export function App({ initialState }) {
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <div className="sidebar-title"><span className="sidebar-mark" aria-hidden="true" />个人信息</div>
+        <div className="sidebar-title"><UserRound className="sidebar-mark" aria-hidden="true" size={16} strokeWidth={1.7} />个人信息</div>
         <nav aria-label="个人中心">
-          {navItems.map((label) => (
-            <button className={`nav-item ${label === "会员信息" ? "selected" : ""}`} key={label} type="button">{label}</button>
+          {navItems.map(({ label, icon: Icon }) => (
+            <button className={`nav-item ${label === "会员信息" ? "selected" : ""}`} key={label} type="button">
+              <Icon className="nav-icon" aria-hidden="true" size={16} strokeWidth={1.7} />
+              <span>{label}</span>
+            </button>
           ))}
         </nav>
       </aside>
 
       <main className="content">
         <section className="membership-summary" aria-labelledby="membership-title">
-          <div className="summary-title"><span className="summary-icon" aria-hidden="true" /><h1 id="membership-title">当前会员 · 尊享版</h1></div>
+          <div className="summary-title"><span className="summary-icon" aria-hidden="true"><Gem size={12} strokeWidth={2} /></span><h1 id="membership-title">当前会员 · 尊享版</h1></div>
           <div className="capacity-grid">
             <div><span>总容量</span><strong>{state.membership.totalCapacity}</strong></div>
             <div><span>已使用</span><strong>{state.membership.usedCapacity}</strong></div>
