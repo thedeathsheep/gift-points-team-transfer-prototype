@@ -8,12 +8,12 @@ import {
 import { loadDemoState, resetDemo as resetStoredDemo, saveDemoState } from "./demo-state.js";
 
 const navItems = [
-  ["◌", "个人信息"],
-  ["☆", "会员信息"],
-  ["▤", "账单管理"],
-  ["▣", "开票信息"],
-  ["ϟ", "积分明细"],
-  ["⚙", "偏好设置"],
+  "个人信息",
+  "会员信息",
+  "账单管理",
+  "开票信息",
+  "积分明细",
+  "偏好设置",
 ];
 
 function formatPoints(value) {
@@ -154,19 +154,17 @@ export function App({ initialState }) {
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <div className="sidebar-title"><span className="sidebar-mark">◇</span>个人信息</div>
+        <div className="sidebar-title"><span className="sidebar-mark" aria-hidden="true" />个人信息</div>
         <nav aria-label="个人中心">
-          {navItems.map(([icon, label]) => (
-            <button className={`nav-item ${label === "会员信息" ? "selected" : ""}`} key={label} type="button">
-              <span className="nav-icon" aria-hidden="true">{icon}</span>{label}
-            </button>
+          {navItems.map((label) => (
+            <button className={`nav-item ${label === "会员信息" ? "selected" : ""}`} key={label} type="button">{label}</button>
           ))}
         </nav>
       </aside>
 
       <main className="content">
         <section className="membership-summary" aria-labelledby="membership-title">
-          <div className="summary-title"><span className="summary-icon">◉</span><h1 id="membership-title">当前会员 · 尊享版</h1></div>
+          <div className="summary-title"><span className="summary-icon" aria-hidden="true" /><h1 id="membership-title">当前会员 · 尊享版</h1></div>
           <div className="capacity-grid">
             <div><span>总容量</span><strong>{state.membership.totalCapacity}</strong></div>
             <div><span>已使用</span><strong>{state.membership.usedCapacity}</strong></div>
@@ -175,20 +173,20 @@ export function App({ initialState }) {
         </section>
 
         <section className="points-panel" aria-label="积分信息">
-          <div className="notice"><span>ⓘ 温馨提示：您的订阅积分将于2026-07-30到期，充值积分有效期2年，赠送积分分2026-07-30到期，请记得及时使用</span><button type="button" aria-label="关闭提示">×</button></div>
+          <div className="notice"><span>温馨提示：您的订阅积分将于2026-07-30到期，充值积分有效期2年，赠送积分分2026-07-30到期，请记得及时使用</span><button type="button" aria-label="关闭提示">×</button></div>
           <div className="formula">
-            <div className="formula-item"><span>剩余积分</span><strong>ϟ {formatPoints(state.points.subscription + state.points.recharge + giftPoints)}</strong></div>
+            <div className="formula-item"><span>剩余积分</span><strong>{formatPoints(state.points.subscription + state.points.recharge + giftPoints)}</strong></div>
             <b>=</b>
-            <div className="formula-item"><span>订阅积分</span><strong>ϟ {formatPoints(state.points.subscription)}</strong></div>
+            <div className="formula-item"><span>订阅积分</span><strong>{formatPoints(state.points.subscription)}</strong></div>
             <b>+</b>
-            <div className="formula-item"><span>充值积分</span><strong>ϟ {formatPoints(state.points.recharge)}</strong></div>
+            <div className="formula-item"><span>充值积分</span><strong>{formatPoints(state.points.recharge)}</strong></div>
             <b>+</b>
-            <div className="formula-item gift-points"><span>赠送积分</span><div><strong>ϟ {formatPoints(giftPoints)}</strong><button className="transfer-link" type="button" disabled={giftPoints <= 0} title={giftPoints <= 0 ? "余额不足" : "转入团队"} onClick={openTransferDialog}>转入团队</button></div></div>
+            <div className="formula-item gift-points"><span>赠送积分</span><div><strong>{formatPoints(giftPoints)}</strong><button className="transfer-link" type="button" disabled={giftPoints <= 0} title={giftPoints <= 0 ? "余额不足" : "转入团队"} onClick={openTransferDialog}>转入团队</button></div></div>
           </div>
           <div className="details-list">
             <div><span>项目创建上限</span><strong>19/300 个</strong></div>
             <div><span>真人项目上限</span><strong>2/300 个</strong></div>
-            <div><span>版本积分</span><strong>ϟ 80/月</strong></div>
+            <div><span>版本积分</span><strong>80/月</strong></div>
             <div><span>订阅方式</span><strong>年付，¥ 2/年</strong></div>
           </div>
         </section>
@@ -212,7 +210,7 @@ export function App({ initialState }) {
       {dialog?.step === "success" && (
         <div className="dialog-backdrop" role="presentation">
           <section className="transfer-dialog success-dialog" role="dialog" aria-modal="true" aria-labelledby="success-title">
-            <div className="success-mark">✓</div><h2 id="success-title">已转入团队</h2><p><strong>{selectedTeam?.name}</strong><span>{formatPoints(dialog.amount)} 赠送积分</span></p><button className="button button-primary full-width" type="button" onClick={closeDialog}>完成</button>
+            <div className="success-mark" aria-hidden="true">✓</div><h2 id="success-title">转入成功</h2><p><strong>{selectedTeam?.name}</strong><span>{formatPoints(dialog.amount)} 赠送积分</span></p><button className="button button-primary full-width" type="button" onClick={closeDialog}>完成</button>
           </section>
         </div>
       )}

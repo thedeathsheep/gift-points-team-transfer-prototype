@@ -21,7 +21,7 @@ const initialDemoState = {
   teams: [
     {
       id: "team-ducks",
-      name: "两只鸭产品队",
+      name: "两只鸭创作团队",
       ownerId: "user-current",
       status: "active",
       giftBatches: [],
