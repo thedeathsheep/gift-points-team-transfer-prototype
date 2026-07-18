@@ -24,7 +24,8 @@ function fixtureState() {
 }
 
 test("allocates across gift-point batches from earliest expiry", () => {
-  const next = applyTransfer(fixtureState(), {
+  const state = fixtureState();
+  const next = applyTransfer(state, {
     transferId: "transfer-1",
     teamId: "team-ducks",
     amount: 300,
@@ -36,6 +37,19 @@ test("allocates across gift-point batches from earliest expiry", () => {
     { amount: 80, expiresOn: "2026-07-30" },
     { amount: 220, expiresOn: "2026-08-31" },
   ]);
+  assert.deepEqual(next.personalRecords, [{
+    transferId: "transfer-1",
+    teamId: "team-ducks",
+    amount: -300,
+    occurredAt: "2026-07-18T10:00:00+08:00",
+  }]);
+  assert.deepEqual(next.teamRecords, [{
+    transferId: "transfer-1",
+    teamId: "team-ducks",
+    amount: 300,
+    occurredAt: "2026-07-18T10:00:00+08:00",
+  }]);
+  assert.equal(next.personalRecords[0].amount + next.teamRecords[0].amount, 0);
 });
 
 test("exposes only active teams created by the current user", () => {
@@ -43,22 +57,43 @@ test("exposes only active teams created by the current user", () => {
 });
 
 test("rejects non-positive, excessive, and ineligible transfers", () => {
-  assert.equal(validateTransfer(fixtureState(), "team-ducks", 0).valid, false);
-  assert.equal(validateTransfer(fixtureState(), "team-ducks", 1001).valid, false);
-  assert.equal(validateTransfer(fixtureState(), "team-joined", 100).valid, false);
+  const state = fixtureState();
+  const before = structuredClone(state);
+  assert.deepEqual(validateTransfer(state, "team-ducks", 0), {
+    valid: false,
+    message: "请输入大于 0 的转移数量",
+  });
+  assert.deepEqual(validateTransfer(state, "team-ducks", 1001), {
+    valid: false,
+    message: "转移数量不能超过可用赠送积分",
+  });
+  assert.deepEqual(validateTransfer(state, "team-joined", 100), {
+    valid: false,
+    message: "请选择自己创建的团队",
+  });
+  for (const transfer of [
+    { transferId: "invalid-zero", teamId: "team-ducks", amount: 0 },
+    { transferId: "invalid-team", teamId: "team-joined", amount: 100 },
+  ]) {
+    assert.throws(() => applyTransfer(state, transfer));
+  }
+  assert.deepEqual(state, before);
 });
 
 test("does not apply the same transfer twice", () => {
-  const once = applyTransfer(fixtureState(), {
+  const state = fixtureState();
+  const once = applyTransfer(state, {
     transferId: "transfer-1",
     teamId: "team-ducks",
     amount: 300,
     occurredAt: "2026-07-18T10:00:00+08:00",
   });
+  const beforeDuplicate = structuredClone(once);
   assert.throws(() => applyTransfer(once, {
     transferId: "transfer-1",
     teamId: "team-ducks",
     amount: 300,
     occurredAt: "2026-07-18T10:00:01+08:00",
-  }), /璇峰嬁閲嶅鎻愪氦/);
+  }), /请勿重复提交/);
+  assert.deepEqual(once, beforeDuplicate);
 });

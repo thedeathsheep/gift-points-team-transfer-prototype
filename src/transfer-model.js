@@ -10,20 +10,20 @@ export function eligibleTeams(state) {
 
 export function validateTransfer(state, teamId, amount) {
   if (!eligibleTeams(state).some((team) => team.id === teamId)) {
-    return { valid: false, message: "璇烽€夋嫨鑷繁鍒涘缓鐨勫洟闃?" };
+    return { valid: false, message: "请选择自己创建的团队" };
   }
   if (!Number.isFinite(amount) || amount <= 0) {
-    return { valid: false, message: "璇疯緭鍏ュぇ浜?0 鐨勮浆绉绘暟閲?" };
+    return { valid: false, message: "请输入大于 0 的转移数量" };
   }
   if (amount > availableGiftPoints(state)) {
-    return { valid: false, message: "杞Щ鏁伴噺涓嶈兘瓒呰繃鍙敤璧犻€佺Н鍒?" };
+    return { valid: false, message: "转移数量不能超过可用赠送积分" };
   }
   return { valid: true, message: "" };
 }
 
 export function applyTransfer(state, { transferId, teamId, amount, occurredAt }) {
   if ((state.transfers ?? []).some((transfer) => transfer.transferId === transferId)) {
-    throw new Error("璇峰嬁閲嶅鎻愪氦");
+    throw new Error("请勿重复提交");
   }
 
   const validation = validateTransfer(state, teamId, amount);
