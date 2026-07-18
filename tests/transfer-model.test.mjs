@@ -106,3 +106,47 @@ test("writes matching personal and team records while preserving expiry", () => 
   assert.equal(next.teams[0].records.at(-1).amount, 300);
   assert.deepEqual(next.teams[0].giftBatches.map((batch) => batch.expiresOn), ["2026-07-30", "2026-08-31"]);
 });
+
+test("excludes expired batches from balance and allocation", () => {
+  const state = {
+    ...fixtureState(),
+    asOfDate: "2026-07-18",
+    personalBatches: [
+      { id: "personal-expired", remaining: 120, expiresOn: "2026-07-17" },
+      { id: "personal-active", remaining: 80, expiresOn: "2026-07-30" },
+    ],
+  };
+  assert.equal(availableGiftPoints(state), 80);
+  const next = applyTransfer(state, {
+    transferId: "transfer-active-only",
+    teamId: "team-ducks",
+    amount: 80,
+    occurredAt: "2026-07-18T10:00:00+08:00",
+  });
+  assert.equal(next.personalBatches[0].remaining, 120);
+  assert.deepEqual(next.teams[0].giftBatches.map(({ amount, expiresOn }) => ({ amount, expiresOn })), [
+    { amount: 80, expiresOn: "2026-07-30" },
+  ]);
+});
+
+test("does not allocate zero-remaining batches", () => {
+  const state = {
+    ...fixtureState(),
+    personalBatches: [
+      { id: "personal-empty", remaining: 0, expiresOn: "2026-07-20" },
+      { id: "personal-active", remaining: 50, expiresOn: "2026-07-30" },
+    ],
+  };
+  const next = applyTransfer(state, {
+    transferId: "transfer-no-zero-batch",
+    teamId: "team-ducks",
+    amount: 50,
+    occurredAt: "2026-07-18T10:00:00+08:00",
+  });
+  assert.deepEqual(next.teams[0].giftBatches, [{
+    id: "transfer-no-zero-batch-0",
+    amount: 50,
+    expiresOn: "2026-07-30",
+  }]);
+  assert.deepEqual(next.personalRecords[0].allocatedBatches, [{ amount: 50, expiresOn: "2026-07-30" }]);
+});

@@ -53,8 +53,9 @@ export function applyTransfer(state, { transferId, teamId, amount, occurredAt })
     .sort((left, right) => left.expiresOn.localeCompare(right.expiresOn))
     .forEach((batch) => {
       if (state.asOfDate && batch.expiresOn < state.asOfDate) return;
-      if (remaining === 0) return;
+      if (remaining <= 0 || batch.remaining <= 0) return;
       const allocated = Math.min(batch.remaining, remaining);
+      if (allocated <= 0) return;
       const nextBatch = next.personalBatches.find((candidate) => candidate.id === batch.id);
       nextBatch.remaining -= allocated;
       allocatedBatches.push({ amount: allocated, expiresOn: batch.expiresOn });

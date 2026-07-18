@@ -118,23 +118,28 @@ export function App({ initialState }) {
   const confirmTransfer = () => {
     if (submittingRef.current || dialog?.step !== "confirm") return;
     submittingRef.current = true;
+    const teamId = dialog.teamId;
+    const amount = Number(dialog.amount);
     const latestState = loadDemoState();
+    setState(latestState);
     try {
       const next = applyTransfer(latestState, {
         transferId: createTransferId(),
-        teamId: dialog.teamId,
-        amount: Number(dialog.amount),
+        teamId,
+        amount,
         occurredAt: new Date().toISOString(),
       });
       saveDemoState(next);
       setState(next);
-      setDialog({ step: "success", teamId: dialog.teamId, amount: Number(dialog.amount) });
+      setDialog({ step: "success", teamId, amount });
     } catch (error) {
+      const validation = validateTransfer(latestState, teamId, amount);
       submittingRef.current = false;
+      setState(latestState);
       setDialog({
         ...dialog,
         step: "form",
-        error: error.message === "请勿重复提交" ? "转移已提交，请勿重复操作" : "余额已变化，请重新输入转移数量",
+        error: validation.valid ? (error.message || "转移失败，请稍后重试") : validation.message,
       });
     }
   };
@@ -213,8 +218,4 @@ export function App({ initialState }) {
       )}
     </div>
   );
-}
-
-export function renderApp(state) {
-  return <App initialState={state} />;
 }
