@@ -51,11 +51,13 @@ function formDialog(teamOptions, state, form, setForm, onCancel, onNext, dialogR
             <select
               value={form.teamId}
               disabled={!hasTeams}
-              onChange={(event) => setForm({ ...form, teamId: event.target.value, error: "" })}
+              aria-invalid={form.teamError ? "true" : "false"}
+              aria-describedby={form.teamError ? "transfer-team-error" : undefined}
+              onChange={(event) => setForm({ ...form, teamId: event.target.value, teamError: "" })}
             >
               {hasTeams ? teamOptions.map((team) => <option key={team.id} value={team.id}>{team.name}</option>) : <option value="">暂无可转入的团队</option>}
             </select>
-            {!hasTeams && <small className="field-error" role="alert">暂无可转入的团队，请先创建团队</small>}
+            {form.teamError && <small id="transfer-team-error" className="field-error" role="alert">{form.teamError}</small>}
           </label>
 
           <label className="field">
@@ -68,13 +70,13 @@ function formDialog(teamOptions, state, form, setForm, onCancel, onNext, dialogR
                 inputMode="decimal"
                 value={form.amount}
                 placeholder="请输入数量"
-                aria-invalid={form.error ? "true" : "false"}
-                aria-describedby={form.error ? "transfer-amount-error" : undefined}
-                onChange={(event) => setForm({ ...form, amount: event.target.value, error: "" })}
+                aria-invalid={form.amountError ? "true" : "false"}
+                aria-describedby={form.amountError ? "transfer-amount-error" : undefined}
+                onChange={(event) => setForm({ ...form, amount: event.target.value, amountError: "" })}
               />
-              <button className="all-button" type="button" disabled={balance <= 0} onClick={() => setForm({ ...form, amount: String(balance), error: "" })}>全部转入</button>
+              <button className="all-button" type="button" disabled={balance <= 0} onClick={() => setForm({ ...form, amount: String(balance), amountError: "" })}>全部转入</button>
             </div>
-            {form.error && <small id="transfer-amount-error" className="field-error" role="alert">{form.error}</small>}
+            {form.amountError && <small id="transfer-amount-error" className="field-error" role="alert">{form.amountError}</small>}
           </label>
         </div>
 
@@ -153,7 +155,8 @@ export function App({ initialState }) {
       step: "form",
       teamId: teamOptions[0]?.id ?? "",
       amount: "",
-      error: giftPoints > 0 ? "" : "暂无可转赠送积分",
+      teamError: teamOptions.length > 0 ? "" : "暂无可转入的团队，请先创建团队",
+      amountError: giftPoints > 0 ? "" : "暂无可转赠送积分",
     });
   };
 
@@ -166,10 +169,15 @@ export function App({ initialState }) {
     const amount = Number(dialog.amount);
     const result = validateTransfer(state, dialog.teamId, amount);
     if (!result.valid) {
-      setDialog({ ...dialog, error: result.message });
+      const teamError = eligibleTeams(state).some((team) => team.id === dialog.teamId) ? "" : result.message;
+      setDialog({
+        ...dialog,
+        teamError,
+        amountError: teamError ? "" : result.message,
+      });
       return;
     }
-    setDialog({ ...dialog, step: "confirm", amount: String(amount), error: "" });
+    setDialog({ ...dialog, step: "confirm", amount: String(amount), teamError: "", amountError: "" });
   };
 
   const confirmTransfer = () => {
@@ -193,10 +201,12 @@ export function App({ initialState }) {
       const validation = validateTransfer(latestState, teamId, amount);
       submittingRef.current = false;
       setState(latestState);
+      const teamError = eligibleTeams(latestState).some((team) => team.id === teamId) ? "" : validation.message;
       setDialog({
         ...dialog,
         step: "form",
-        error: validation.valid ? (error.message || "转移失败，请稍后重试") : validation.message,
+        teamError,
+        amountError: teamError ? "" : (validation.valid ? (error.message || "转移失败，请稍后重试") : validation.message),
       });
     }
   };

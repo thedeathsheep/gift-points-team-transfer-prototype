@@ -60,27 +60,78 @@ function isRecord(value) {
 }
 
 function isDate(value) {
-  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
 function isNonNegativeNumber(value) {
   return typeof value === "number" && Number.isFinite(value) && value >= 0;
 }
 
-function isBatch(value) {
+function isPositiveNumber(value) {
+  return typeof value === "number" && Number.isFinite(value) && value > 0;
+}
+
+function isOccurredAt(value) {
+  return typeof value === "string" && value.length > 0;
+}
+
+function isPersonalBatch(value) {
   return isRecord(value)
     && typeof value.id === "string"
-    && isNonNegativeNumber(value.remaining ?? value.amount)
+    && isNonNegativeNumber(value.remaining)
     && isDate(value.expiresOn);
 }
 
-function isTransferRecord(value) {
+function isAllocatedBatch(value) {
+  return isRecord(value)
+    && isPositiveNumber(value.amount)
+    && isDate(value.expiresOn);
+}
+
+function isTeamGiftBatch(value) {
+  return isRecord(value)
+    && typeof value.id === "string"
+    && isPositiveNumber(value.amount)
+    && isDate(value.expiresOn);
+}
+
+function isPersonalRecord(value) {
+  return isRecord(value)
+    && typeof value.transferId === "string"
+    && typeof value.label === "string"
+    && typeof value.teamId === "string"
+    && typeof value.teamName === "string"
+    && typeof value.amount === "number"
+    && Number.isFinite(value.amount)
+    && value.amount < 0
+    && isOccurredAt(value.occurredAt)
+    && Array.isArray(value.allocatedBatches)
+    && value.allocatedBatches.every(isAllocatedBatch);
+}
+
+function isTeamRecord(value) {
+  return isRecord(value)
+    && typeof value.transferId === "string"
+    && typeof value.label === "string"
+    && typeof value.sourceUserId === "string"
+    && typeof value.sourceAccount === "string"
+    && typeof value.teamId === "string"
+    && typeof value.amount === "number"
+    && Number.isFinite(value.amount)
+    && value.amount > 0
+    && isOccurredAt(value.occurredAt)
+    && Array.isArray(value.allocatedBatches)
+    && value.allocatedBatches.every(isAllocatedBatch);
+}
+
+function isTransfer(value) {
   return isRecord(value)
     && typeof value.transferId === "string"
     && typeof value.teamId === "string"
-    && isNonNegativeNumber(Math.abs(value.amount))
-    && Array.isArray(value.allocatedBatches)
-    && value.allocatedBatches.every((batch) => isRecord(batch) && isNonNegativeNumber(batch.amount) && isDate(batch.expiresOn));
+    && isPositiveNumber(value.amount)
+    && isOccurredAt(value.occurredAt);
 }
 
 export function isValidDemoState(state) {
@@ -98,7 +149,7 @@ export function isValidDemoState(state) {
     && isNonNegativeNumber(state.points.subscription)
     && isNonNegativeNumber(state.points.recharge)
     && Array.isArray(state.personalBatches)
-    && state.personalBatches.every(isBatch)
+    && state.personalBatches.every(isPersonalBatch)
     && Array.isArray(state.teams)
     && state.teams.every((team) => isRecord(team)
       && typeof team.id === "string"
@@ -106,21 +157,15 @@ export function isValidDemoState(state) {
       && typeof team.ownerId === "string"
       && (team.status === "active" || team.status === "inactive")
       && Array.isArray(team.giftBatches)
-      && team.giftBatches.every((batch) => isRecord(batch)
-        && typeof batch.id === "string"
-        && isNonNegativeNumber(batch.amount)
-        && isDate(batch.expiresOn))
+      && team.giftBatches.every(isTeamGiftBatch)
       && Array.isArray(team.records)
-      && team.records.every(isTransferRecord))
+      && team.records.every(isTeamRecord))
     && Array.isArray(state.transfers)
-    && state.transfers.every((transfer) => isRecord(transfer)
-      && typeof transfer.transferId === "string"
-      && typeof transfer.teamId === "string"
-      && isNonNegativeNumber(transfer.amount))
+    && state.transfers.every(isTransfer)
     && Array.isArray(state.personalRecords)
-    && state.personalRecords.every(isTransferRecord)
+    && state.personalRecords.every(isPersonalRecord)
     && Array.isArray(state.teamRecords)
-    && state.teamRecords.every(isTransferRecord);
+    && state.teamRecords.every(isTeamRecord);
 }
 
 export function parseDemoState(serialized) {
@@ -133,34 +178,39 @@ export function parseDemoState(serialized) {
 }
 
 function getStorage() {
-  return typeof window !== "undefined" && window.localStorage ? window.localStorage : null;
+  try {
+    return typeof window !== "undefined" && window.localStorage ? window.localStorage : null;
+  } catch {
+    return null;
+  }
 }
 
 export function createInitialDemoState() {
   return clone(initialDemoState);
 }
 
-export function loadDemoState(storage = getStorage()) {
-  if (!storage) {
-    return createInitialDemoState();
-  }
-
+export function loadDemoState(storage) {
   try {
-    const stored = storage.getItem(DEMO_STORAGE_KEY);
+    const targetStorage = storage === undefined ? getStorage() : storage;
+    if (!targetStorage) return createInitialDemoState();
+    const stored = targetStorage.getItem(DEMO_STORAGE_KEY);
     return stored ? parseDemoState(stored) : createInitialDemoState();
   } catch {
     return createInitialDemoState();
   }
 }
 
-export function saveDemoState(state, storage = getStorage()) {
+export function saveDemoState(state, storage) {
   const nextState = { ...state, schemaVersion: DEMO_SCHEMA_VERSION };
-  if (storage) {
-    storage.setItem(DEMO_STORAGE_KEY, JSON.stringify(nextState));
+  try {
+    const targetStorage = storage === undefined ? getStorage() : storage;
+    if (targetStorage) targetStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(nextState));
+  } catch {
+    // Persistence is optional for this browser-only prototype.
   }
   return nextState;
 }
 
-export function resetDemo(storage = getStorage()) {
+export function resetDemo(storage) {
   return saveDemoState(createInitialDemoState(), storage);
 }

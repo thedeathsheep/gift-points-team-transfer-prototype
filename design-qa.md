@@ -32,7 +32,7 @@
 ## Fidelity Review
 
 - Fonts and typography: retained the existing Inter/Chinese fallback stack, compact 12-16px hierarchy, restrained heading scale, and no text truncation in the desktop target. Mobile labels wrap within their controls without overlap.
-- Spacing and layout rhythm: retained the reference 184px sidebar, 46px desktop gutter, approximately 624px content column, dense 22px surface radius, 1px borders, and restrained vertical spacing. Mobile dialogs use a bottom-sheet posture with safe-area-aware padding and fixed bottom actions.
+- Spacing and layout rhythm: retained the reference 184px sidebar, 46px desktop gutter, approximately 624px content column, dense 22px surface radius, 1px borders, and restrained vertical spacing. Mobile dialogs use a bottom-sheet posture with safe-area-aware padding and bottom-sheet actions.
 - Colors and visual tokens: retained the dark navy surfaces, muted blue-gray borders, violet selected state and action color, and quiet secondary text. Removed the decorative radial gradient.
 - Image quality and asset fidelity: no image assets are required by the reference. Installed and used `lucide-react`; navigation uses `UserRound`, `Star`, `CreditCard`, `ReceiptText`, `List`, and `Settings`, the membership title uses `Gem`, and close/success use `X`/`CircleCheck`.
 - Copy and content: formal UI does not expose batches, balance comparisons, progress, or extra prototype information beyond the required reset control.
