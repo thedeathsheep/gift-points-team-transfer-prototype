@@ -1,6 +1,6 @@
-export function availableGiftPoints(state) {
+export function availableGiftPoints(state, asOfDate = state.asOfDate) {
   return state.personalBatches.reduce((total, batch) => {
-    if (state.asOfDate && batch.expiresOn < state.asOfDate) return total;
+    if (asOfDate && batch.expiresOn < asOfDate) return total;
     return total + batch.remaining;
   }, 0);
 }
@@ -11,25 +11,25 @@ export function eligibleTeams(state) {
   );
 }
 
-export function validateTransfer(state, teamId, amount) {
+export function validateTransfer(state, teamId, amount, asOfDate = state.asOfDate) {
   if (!eligibleTeams(state).some((team) => team.id === teamId)) {
     return { valid: false, message: "请选择自己创建的团队" };
   }
   if (!Number.isFinite(amount) || amount <= 0) {
     return { valid: false, message: "请输入大于 0 的转移数量" };
   }
-  if (amount > availableGiftPoints(state)) {
+  if (amount > availableGiftPoints(state, asOfDate)) {
     return { valid: false, message: "转移数量不能超过可用赠送积分" };
   }
   return { valid: true, message: "" };
 }
 
-export function applyTransfer(state, { transferId, teamId, amount, occurredAt }) {
+export function applyTransfer(state, { transferId, teamId, amount, occurredAt, asOfDate = state.asOfDate }) {
   if ((state.transfers ?? []).some((transfer) => transfer.transferId === transferId)) {
     throw new Error("请勿重复提交");
   }
 
-  const validation = validateTransfer(state, teamId, amount);
+  const validation = validateTransfer(state, teamId, amount, asOfDate);
   if (!validation.valid) throw new Error(validation.message);
 
   const next = {
@@ -52,7 +52,7 @@ export function applyTransfer(state, { transferId, teamId, amount, occurredAt })
   [...next.personalBatches]
     .sort((left, right) => left.expiresOn.localeCompare(right.expiresOn))
     .forEach((batch) => {
-      if (state.asOfDate && batch.expiresOn < state.asOfDate) return;
+      if (asOfDate && batch.expiresOn < asOfDate) return;
       if (remaining <= 0 || batch.remaining <= 0) return;
       const allocated = Math.min(batch.remaining, remaining);
       if (allocated <= 0) return;

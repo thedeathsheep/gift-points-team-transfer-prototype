@@ -17,6 +17,7 @@ function fixtureState() {
     teams: [
       { id: "team-ducks", ownerId: "user-current", status: "active", giftBatches: [] },
       { id: "team-studio", ownerId: "user-current", status: "active", giftBatches: [] },
+      { id: "team-inactive", ownerId: "user-current", status: "inactive", giftBatches: [] },
       { id: "team-joined", ownerId: "user-other", status: "active", giftBatches: [] },
     ],
     transfers: [],
@@ -51,6 +52,7 @@ test("allocates across gift-point batches from earliest expiry", () => {
 
 test("exposes only active teams created by the current user", () => {
   assert.deepEqual(eligibleTeams(fixtureState()).map((team) => team.id), ["team-ducks", "team-studio"]);
+  assert.equal(validateTransfer(fixtureState(), "team-inactive", 100).valid, false);
 });
 
 test("rejects non-positive, excessive, and ineligible transfers", () => {
@@ -149,4 +151,21 @@ test("does not allocate zero-remaining batches", () => {
     expiresOn: "2026-07-30",
   }]);
   assert.deepEqual(next.personalRecords[0].allocatedBatches, [{ amount: 50, expiresOn: "2026-07-30" }]);
+});
+
+test("keeps a batch available on its expiry date and excludes it the next day", () => {
+  const state = {
+    ...fixtureState(),
+    personalBatches: [{ id: "personal-boundary", remaining: 80, expiresOn: "2026-07-30" }],
+  };
+  assert.equal(availableGiftPoints(state, "2026-07-30"), 80);
+  assert.equal(availableGiftPoints(state, "2026-07-31"), 0);
+  assert.equal(validateTransfer(state, "team-ducks", 80, "2026-07-30").valid, true);
+  assert.equal(validateTransfer(state, "team-ducks", 1, "2026-07-31").valid, false);
+  assert.throws(() => applyTransfer(state, {
+    transferId: "transfer-expired-next-day",
+    teamId: "team-ducks",
+    amount: 1,
+    asOfDate: "2026-07-31",
+  }));
 });
