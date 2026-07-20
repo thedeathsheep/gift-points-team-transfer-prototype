@@ -77,6 +77,10 @@ function isOccurredAt(value) {
   return typeof value === "string" && value.length > 0;
 }
 
+function hasTransferableGiftPoints(state) {
+  return state.personalBatches.some((batch) => batch.remaining > 0 && batch.expiresOn >= state.asOfDate);
+}
+
 function isPersonalBatch(value) {
   return isRecord(value)
     && typeof value.id === "string"
@@ -194,7 +198,9 @@ export function loadDemoState(storage) {
     const targetStorage = storage === undefined ? getStorage() : storage;
     if (!targetStorage) return createInitialDemoState();
     const stored = targetStorage.getItem(DEMO_STORAGE_KEY);
-    return stored ? parseDemoState(stored) : createInitialDemoState();
+    if (!stored) return createInitialDemoState();
+    const parsed = parseDemoState(stored);
+    return hasTransferableGiftPoints(parsed) ? parsed : resetDemo(targetStorage);
   } catch {
     return createInitialDemoState();
   }

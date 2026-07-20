@@ -124,6 +124,18 @@ test("a transferred state round-trips through save and parse validation", () => 
   assert.deepEqual(parsed, state);
 });
 
+test("an exhausted persisted demo restores a fresh transferable balance on reload", () => {
+  const exhausted = applyTransfer(createInitialDemoState(), {
+    transferId: "transfer-exhausted-demo",
+    teamId: "team-ducks",
+    amount: 1000,
+    occurredAt: "2026-07-18T10:00:00+08:00",
+  });
+  const storage = memoryStorage(JSON.stringify(exhausted));
+
+  assert.deepEqual(loadDemoState(storage), createInitialDemoState());
+});
+
 test("reset writes a fresh validated demo state", () => {
   const storage = memoryStorage(JSON.stringify({ ...createInitialDemoState(), points: { subscription: 0, recharge: 0 } }));
   const reset = resetDemo(storage);
